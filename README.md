@@ -8,10 +8,24 @@ Time-aware graph vs. time-series representations of news propagation (Semantic W
 uv sync                          # Python 3.11 + dependencies from uv.lock
 ./download_data.sh               # ~1.6 GB, checksummed, resumable -> data/archives, data/raw (read-only)
 uv run python src/build_data.py  # data/raw -> data/processed (~2 min)
-uv run --with jupyter jupyter lab notebooks/eda.ipynb  # exploratory analysis (figures also saved to artifacts/eda/)
+uv run --with jupyter jupyter lab notebooks/           # notebooks, see below
 ```
 
+Windows: run `download_data.sh` in Git Bash (it creates directory junctions instead of symlinks) or in WSL.
+
+## Notebooks
+
+| notebook | content |
+|---|---|
+| `notebooks/eda.ipynb` | exploratory analysis (figures also saved to `artifacts/eda/`) |
+| `notebooks/intro_data_tools.ipynb` | tool introduction: pandas + Parquet, scikit-learn (grouped cross-validation), matplotlib |
+| `notebooks/intro_pyg.ipynb` | tool introduction: PyTorch Geometric (graph model) and PyTorch (sequence model) on the same cascades |
+| `notebooks/preprocessing.ipynb` | preprocessing end to end: cleaning summary, early windows, node features and scaling, graph / sequence inputs, leakage-safe splits, cross-dataset protocol |
+
+Re-execute one in place: `uv run --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/<name>.ipynb`.
+
 Milestone 2 report: `report/eda_report.pdf` (LaTeX source next to it; figures from `artifacts/eda/`).
+Milestone 3 summary (tools, models, preprocessing): `report/milestone3.md`.
 
 ## Data
 
@@ -41,6 +55,23 @@ Preprocessing decisions:
 6. **Leakage**: 169 cascades are in both Twitter15 and Twitter16 (`also_in_other_twitter`, drop when pooling);
    repeated source texts share `text_norm`; UPFD has 4 + 35 groups of different news with identical cascades (`dup_group`).
    Use these as groups when splitting.
+
+## Model inputs
+
+`src/early_data.py` turns `data/processed` into model inputs (walk-through in `notebooks/preprocessing.ipynb`):
+
+```python
+import early_data as ed                               # with src/ on sys.path
+c = ed.load("gossipcop", h=3, k=50, content="bert")   # first 3 hours and at most 50 nodes; 6 time features + UPFD BERT
+tr, te = next(ed.group_kfold(c, n_splits=5, seed=0))  # stratified, leakage groups kept together
+scaler = ed.fit_scaler(c, tr)                         # statistics of the training cascades only
+graphs = ed.to_pyg(c, scaler)                         # list of torch_geometric Data (edges parent -> child)
+x, lengths, y = ed.to_padded(c, scaler)               # [cascades, time steps, features] for sequence models
+```
+
+The six temporal-structural node features (`ed.FEATS`) exist for all four datasets, so a model trained on one dataset
+can be tested on another (`ed.transfer_target(src, tgt)` drops target cascades that also occur in the source;
+scale the target with its own statistics).
 
 ## Milestone 1 scripts
 

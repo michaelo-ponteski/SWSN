@@ -41,13 +41,13 @@ def check(graphs: pd.DataFrame, nodes: pd.DataFrame) -> None:
 
 def build_twitter(name: str, other: str) -> None:
     d = RAW / "rumor_detection_acl2017" / name
-    labels = dict(reversed(l.split(":")) for l in (d / "label.txt").read_text().split())
-    texts = dict(l.split("\t", 1) for l in (d / "source_tweets.txt").read_text().splitlines() if l.strip())
+    labels = dict(reversed(l.split(":")) for l in (d / "label.txt").read_text(encoding="utf-8").split())
+    texts = dict(l.split("\t", 1) for l in (d / "source_tweets.txt").read_text(encoding="utf-8").splitlines() if l.strip())
     in_other = {p.stem for p in (d.parent / other / "tree").glob("*.txt")}
     graphs, nodes, edges = [], [], []
     for path in sorted((d / "tree").glob("*.txt")):
         gid = path.stem
-        raw = [tuple(map(ast.literal_eval, l.split("->"))) for l in path.read_text().splitlines()]
+        raw = [tuple(map(ast.literal_eval, l.split("->"))) for l in path.read_text(encoding="utf-8").splitlines()]
         root = next(b for a, b in raw if a[0] == "ROOT")
         info = {}  # uid -> (tweet_id, raw delay); uid is unique per tree, the tweet_id field is not
         for a, b in raw:
