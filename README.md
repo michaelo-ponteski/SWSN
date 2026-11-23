@@ -25,7 +25,7 @@ Windows: run `download_data.sh` in Git Bash (it creates directory junctions inst
 Re-execute one in place: `uv run --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/<name>.ipynb`.
 
 Milestone 2 report: `report/eda_report.pdf` (LaTeX source next to it; figures from `artifacts/eda/`).
-Milestone 3 summary (tools, models, preprocessing): `report/milestone3.md`.
+Milestone 3 (tools, step-by-step preprocessing, models): `report/milestone3.md`; its figures: `uv run python src/plot_milestone3.py` -> `artifacts/milestone3/`.
 
 ## Data
 
