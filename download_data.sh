@@ -34,6 +34,13 @@ if [ ! -d data/raw ]; then
   mv data/raw.tmp data/raw
 fi
 # layout expected by torch_geometric.datasets.UPFD and src/upfd_*.py (PyG writes its cache next to raw/)
-for n in politifact gossipcop; do mkdir -p data/upfd/$n && ln -sfn ../../raw/upfd/$n data/upfd/$n/raw; done
-ln -sfn raw/upfd_meta data/upfd_meta
+link() {  # link, target relative to the link's directory, target relative to the repo root
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)  # Git Bash cannot create symlinks without admin rights: use a directory junction
+      [ -e "$1" ] || cmd //c mklink //J "$(cygpath -aw "$1")" "$(cygpath -aw "$3")" > /dev/null ;;
+    *) ln -sfn "$2" "$1" ;;
+  esac
+}
+for n in politifact gossipcop; do mkdir -p data/upfd/$n && link data/upfd/$n/raw ../../raw/upfd/$n data/raw/upfd/$n; done
+link data/upfd_meta raw/upfd_meta data/raw/upfd_meta
 echo "data/raw ready"
